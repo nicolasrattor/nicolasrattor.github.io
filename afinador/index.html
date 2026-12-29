@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Afinador de guitarra</title>
+<meta name="description" content="Afinador de guitarra con micrófono y tonos de referencia.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#43101c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Afinador">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+<style>
+/* Un solo ambiente en ambos temas: barniz burdeos, tapa de abeto, menta = afinado */
+:root{color-scheme:dark;--bg:#43101c;--deep:#2e0913;--ink:#fff3e2;--soft:#e6bfb4;--wood:#eeb765;--ok:#7ff0c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:12px;background:var(--deep);cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{min-height:100%;max-width:480px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:20px;font-weight:600;margin:0;line-height:1.1}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.top h1{grid-column:1/-1}
+select{width:100%;padding:0 12px;font-size:16px}
+.cal{display:flex;align-items:center;background:var(--deep);border-radius:12px}
+.cal button{width:44px;font-size:22px}
+.cal output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
+</style>
+<div class="top">
+  <h1>Afinador de guitarra</h1>
+  <select id="tuning" aria-label="Afinación"></select>
+  <div class="cal" role="group" aria-label="Frecuencia de referencia del La"><button id="down" aria-label="Bajar referencia">−</button><output id="a4">La 440</output><button id="up" aria-label="Subir referencia">+</button></div>
+</div>
+<style>
+.dial{text-align:center}
+.dial svg{display:block;width:100%;max-height:27vh}
+#needle{transform-origin:180px 190px;transition:transform .12s linear}
+.note{font-size:64px;font-weight:800;line-height:1;margin-top:-4px;min-height:64px}
+.note small{font-size:22px;font-weight:600;color:var(--soft);margin-left:8px}
+#say{font-size:20px;font-weight:600;margin:4px 0 0}
+#num{color:var(--soft);margin:0;min-height:23px;font-variant-numeric:tabular-nums}
+.ok .note,.ok #say{color:var(--ok)}
+.ok #needle{stroke:var(--ok);fill:var(--ok)}
+#needle{stroke:var(--ink);fill:var(--ink)}
+</style>
+<section class="dial" id="dial">
+  <svg viewBox="0 0 360 200" aria-hidden="true"><g id="ticks"></g><g id="needle"><path d="M180 190V52" stroke-width="4" stroke-linecap="round"/><circle cx="180" cy="190" r="9"/></g></svg>
+  <div class="note"><span id="name">–</span><small id="letter"></small></div>
+  <p id="say" role="status">Toca una clavija para oír su tono</p>
+  <p id="num"></p>
+</section>
+<style>
+.head{position:relative;width:min(100%,calc(36vh*1.3),400px);aspect-ratio:360/277;margin:auto}
+.head svg{position:absolute;inset:0;width:100%;height:100%}
+.peg{position:absolute;width:25%;height:23%;background:var(--ink);color:#43101c;font-weight:800;font-size:19px;line-height:1.05;border-radius:16px}
+.peg small{display:block;font-size:13px;font-weight:600}
+.peg.on{background:var(--wood)}
+.peg.done{background:var(--ok)}
+.l{left:0}.r{right:0}
+.str{stroke:#fff8ea;opacity:.75}
+.str.on{stroke:#b0123a;opacity:1}
+</style>
+<section class="head" id="head" aria-label="Cuerdas">
+  <svg viewBox="0 0 360 277" aria-hidden="true">
+    <path d="M84 48h32M84 132h32M84 216h32M244 48h32M244 132h32M244 216h32" stroke="#c9b8a0" stroke-width="10"/>
+    <path d="M108 22Q144 34 180 14Q216 34 252 22L262 120 250 236Q232 246 226 277H134Q128 246 110 236L98 120Z" fill="#eeb765"/>
+    <path d="M252 22L262 120 250 236Q232 246 226 277H212Q218 240 236 228L246 120 238 26Z" fill="#c98a3c"/>
+    <rect x="132" y="258" width="96" height="9" rx="2" fill="#fff3e2"/><rect x="134" y="267" width="92" height="10" fill="#4a2413"/>
+    <g id="strs"></g>
+  </svg>
+</section>
+<style>
+.foot{display:grid;gap:8px}
+#mic{width:100%;min-height:54px;background:var(--wood);color:#2e0913;font-weight:800;font-size:18px}
+#mic.live{background:var(--ink)}
+#tip{margin:0;font-size:15px;color:var(--soft);text-align:center}
+</style>
+<div class="foot">
+  <button id="mic">Escuchar mi guitarra</button>
+  <p id="tip">Con el micrófono activo, detecta solo qué cuerda tocas.</p>
+</div>
+</main>
+<script>
+// Detección de tono: autocorrelación normalizada (McLeod). Devuelve Hz o 0.
+function pitch(b,sr){
+  const n=b.length;let e=0;for(let i=0;i<n;i++)e+=b[i]*b[i];
+  if(Math.sqrt(e/n)<.004)return 0;
+  const hi=Math.min(n>>1,Math.ceil(sr/55)),lo=Math.floor(sr/500),d=new Float32Array(hi+1);
+  let m=2*e;
+  for(let t=0;t<=hi;t++){
+    let r=0;for(let i=0;i<n-t;i++)r+=b[i]*b[i+t];
+    if(t)m-=b[t-1]*b[t-1]+b[n-t]*b[n-t];
+    d[t]=m>0?2*r/m:0;
+  }
+  let t=1;while(t<hi&&d[t]>0)t++;
+  const peaks=[];let best=0;
+  for(t=Math.max(t,lo);t<hi;t++)if(d[t]>0&&d[t]>=d[t-1]&&d[t]>d[t+1]){peaks.push(t);best=Math.max(best,d[t])}
+  if(best<.85)return 0;
+  const p=peaks.find(x=>d[x]>=best*.93),a=d[p-1],c=d[p+1],q=a-2*d[p]+c;
+  return sr/(p+(q?(a-c)/(2*q):0));
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const L=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'],E=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+// de la 6ª (grave) a la 1ª (aguda), en notas MIDI
+const T=[['Estándar (Mi)',[40,45,50,55,59,64]],['Re grave (Drop D)',[38,45,50,55,59,64]],['Medio tono abajo',[39,44,49,54,58,63]],['Un tono abajo',[38,43,48,53,57,62]],['Re abierto (Open D)',[38,45,50,54,57,62]],['Sol abierto (Open G)',[38,43,50,55,59,62]],['DADGAD',[38,45,50,55,57,62]]];
+let tu=0,a4=440,lock=-1,ctx,stream,timer,starting=false,seen=0,okAt=0,hist=[],done=new Set(),voice,toneT;
+try{const s=JSON.parse(localStorage.afinador||'{}');if(T[s.tu])tu=s.tu;if(s.a4>=430&&s.a4<=450)a4=s.a4}catch{}
+const save=()=>{try{localStorage.afinador=JSON.stringify({tu,a4})}catch{}};
+const hz=m=>a4*2**((m-69)/12),notes=()=>T[tu][1];
+
+$('tuning').innerHTML=T.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join('');
+$('ticks').innerHTML=Array.from({length:21},(_,i)=>{const c=i*5-50,z=!c,big=c%25==0;return `<path d="M180 ${z?14:big?22:28}V42" transform="rotate(${c*1.2} 180 190)" stroke="${z?'#7ff0c4':'#e6bfb4'}" stroke-width="${z?7:big?4:2}" stroke-linecap="round"/>`}).join('')+'<text x="22" y="186" fill="#e6bfb4" font-size="17">Baja</text><text x="338" y="186" text-anchor="end" fill="#e6bfb4" font-size="17">Alta</text>';
+const Y=[216,132,48,48,132,216];
+$('strs').innerHTML=Y.map((y,i)=>{const x=i<3?[122,128,138][i]:[222,232,238][i-3],n=142+i*15.2;return `<path class="str" d="M${n} 277V262L${x} ${y}" fill="none" stroke-width="${4-i*.5}"/><circle cx="${x}" cy="${y}" r="7" fill="#7a5a36"/><circle cx="${x}" cy="${y}" r="3" fill="#fff3e2"/>`}).join('');
+Y.forEach((y,i)=>{const b=document.createElement('button');b.className='peg '+(i<3?'l':'r');b.style.top=(y-32)/2.77+'%';b.onclick=()=>tap(i);$('head').append(b)});
+const pegs=[...document.querySelectorAll('.peg')],strs=[...document.querySelectorAll('.str')];
+
+function labels(){
+  $('tuning').value=tu;$('a4').textContent='La '+a4;
+  pegs.forEach((b,i)=>{const m=notes()[i];b.innerHTML=`${L[m%12]}<small>${6-i}ª · ${E[m%12]}</small>`;b.setAttribute('aria-label',`Cuerda ${6-i}, ${L[m%12]}`)});
+}
+function mark(i){pegs.forEach((b,k)=>{b.classList.toggle('on',k==i);b.classList.toggle('done',done.has(k));b.setAttribute('aria-pressed',k==lock)});strs.forEach((s,k)=>s.classList.toggle('on',k==i))}
+function show(i,c,f){
+  const m=i<0?0:notes()[i];
+  $('name').textContent=i<0?'–':L[m%12];$('letter').textContent=i<0?'':`${6-i}ª cuerda`;
+  $('needle').style.transform=`rotate(${Math.max(-50,Math.min(50,c??0))*1.2}deg)`;
+  $('num').textContent=f?`${f.toFixed(1)} Hz, objetivo ${hz(m).toFixed(1)} Hz`:'';
+  mark(i);
+}
+const say=t=>{if($('say').textContent!=t)$('say').textContent=t};
+const idle=()=>{$('dial').classList.remove('ok');show(lock,0);say(stream?(lock<0?'Toca una cuerda':`Toca la ${6-lock}ª cuerda`):'Toca una clavija para oír su tono')};
+
+async function audio(){ctx??=new (window.AudioContext||webkitAudioContext)();if(ctx.state!='running')await ctx.resume();return ctx}
+async function tone(i){
+  await audio();quiet();
+  const f=hz(notes()[i]),g=ctx.createGain(),t=ctx.currentTime,os=[];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+4);g.connect(ctx.destination);
+  for(let k=1;k<9;k++){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f*k;v.gain.value=.5/k;o.connect(v).connect(g);o.start(t);o.stop(t+4);os.push(o)}
+  voice={g};
+  show(i,0);say('Sonando: iguala tu cuerda a este tono');$('num').textContent=hz(notes()[i]).toFixed(1)+' Hz';
+  clearTimeout(toneT);toneT=setTimeout(()=>{if(!stream)idle()},4000);
+}
+function quiet(){clearTimeout(toneT);if(voice){voice.g.gain.cancelScheduledValues(ctx.currentTime);voice.g.gain.setTargetAtTime(0,ctx.currentTime,.02);voice=null}}
+function tap(i){
+  if(!stream){tone(i).catch(()=>say('No se pudo reproducir el sonido'));return}
+  lock=lock==i?-1:i;hist=[];okAt=0;done.delete(i);idle();
+  $('tip').textContent=lock<0?'Detección automática de cuerda.':'Cuerda fija. Tócala otra vez para volver a automático.';
+}
+function step(an,buf){
+  an.getFloatTimeDomainData(buf);
+  const f=pitch(buf,ctx.sampleRate),now=performance.now();
+  if(!f){if(now-seen>1500&&seen){seen=0;hist=[];okAt=0;idle()}return}
+  if(hist.length&&Math.abs(1200*Math.log2(f/hist[hist.length-1]))>80)hist=[];
+  hist.push(f);if(hist.length>5)hist.shift();
+  if(hist.length<3)return;
+  seen=now;
+  const h=[...hist].sort((a,b)=>a-b)[hist.length>>1],cs=notes().map(m=>1200*Math.log2(h/hz(m)));
+  const i=lock>=0?lock:cs.reduce((b,c,k)=>Math.abs(c)<Math.abs(cs[b])?k:b,0),c=cs[i],ok=Math.abs(c)<=5;
+  if(!ok)okAt=0;else if(!okAt)okAt=now;
+  if(ok&&now-okAt>500)done.add(i);else if(Math.abs(c)>10)done.delete(i);
+  $('dial').classList.toggle('ok',ok);show(i,c,h);
+  say(ok?'Afinada':c<0?(c<-50?'Muy baja: aprieta la cuerda':'Baja: aprieta un poco'):(c>50?'Muy alta: suelta la cuerda':'Alta: suelta un poco'));
+}
+function stop(){
+  clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;lock=-1;seen=0;hist=[];done.clear();
+  $('mic').textContent='Escuchar mi guitarra';$('mic').classList.remove('live');$('tip').textContent='Con el micrófono activo, detecta solo qué cuerda tocas.';idle();
+}
+const NO='El micrófono está bloqueado. Permítelo en los ajustes del navegador para esta página.';
+$('mic').onclick=async()=>{
+  if(stream){stop();return}
+  if(starting)return;starting=true;quiet();
+  try{
+    const ready=audio();
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    stream=s;await ready;
+    const an=ctx.createAnalyser();an.fftSize=4096;ctx.createMediaStreamSource(s).connect(an);
+    const buf=new Float32Array(4096);timer=setInterval(()=>step(an,buf),60);
+    s.getTracks()[0].onended=()=>{if(stream==s)stop()};
+    $('mic').textContent='Micrófono activo. Detener';$('mic').classList.add('live');
+    $('tip').textContent='Toca una clavija para fijar esa cuerda.';idle();
+  }catch(e){
+    stop();$('tip').textContent=e.name=='NotFoundError'?'No se encontró un micrófono en este equipo.':e.name=='NotAllowedError'||!navigator.mediaDevices?NO:'No se pudo abrir el micrófono. Cierra otras apps que lo usen e inténtalo de nuevo.';
+  }
+  starting=false;
+};
+const reset=()=>{save();quiet();labels();done.clear();hist=[];okAt=0;idle()};
+$('tuning').onchange=e=>{tu=+e.target.value;lock=-1;reset()};
+$('up').onclick=()=>{a4=Math.min(450,a4+1);reset()};
+$('down').onclick=()=>{a4=Math.max(430,a4-1);reset()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stop()});
+labels();idle();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

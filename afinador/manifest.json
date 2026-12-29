@@ -1,0 +1,17 @@
+{
+ "name": "Afinador de guitarra",
+ "short_name": "Afinador",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#43101c",
+ "theme_color": "#43101c",
+ "icons": [
+  {
+   "src": "icono.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
